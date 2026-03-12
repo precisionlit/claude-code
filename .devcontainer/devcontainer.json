@@ -9,6 +9,9 @@
       "ZSH_IN_DOCKER_VERSION": "1.2.0"
     }
   },
+  // NET_ADMIN and NET_RAW are required for the sandbox firewall (init-firewall.sh)
+  // to configure iptables rules that restrict network access within the container.
+  // These capabilities are scoped to the dev container only and do not affect the host.
   "runArgs": [
     "--cap-add=NET_ADMIN",
     "--cap-add=NET_RAW"

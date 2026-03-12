@@ -1,2 +1,37 @@
+# OS files
 .DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.p12
+
+# Credentials and tokens
+credentials.json
+service-account*.json
+**/secrets/
+.npmrc
+.pypirc
+
+# IDE and editor files
+.idea/
+*.swp
+*.swo
+*~
+
+# Runtime and build artifacts
+node_modules/
+__pycache__/
+*.pyc
+dist/
+build/
+*.log
+
+# Debug output
+security-warnings-log.txt
 

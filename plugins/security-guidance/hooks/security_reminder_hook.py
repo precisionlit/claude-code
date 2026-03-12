@@ -10,17 +10,18 @@ import random
 import sys
 from datetime import datetime
 
-# Debug log file
-DEBUG_LOG_FILE = "/tmp/security-warnings-log.txt"
+# Debug log file — stored in user-private directory instead of world-readable /tmp
+DEBUG_LOG_FILE = os.path.join(os.path.expanduser("~"), ".claude", "security-warnings-log.txt")
 
 
 def debug_log(message):
     """Append debug message to log file with timestamp."""
     try:
+        os.makedirs(os.path.dirname(DEBUG_LOG_FILE), exist_ok=True)
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
         with open(DEBUG_LOG_FILE, "a") as f:
             f.write(f"[{timestamp}] {message}\n")
-    except Exception as e:
+    except Exception:
         # Silently ignore logging errors to avoid disrupting the hook
         pass
 
@@ -122,6 +123,41 @@ Only use exec() if you absolutely need shell features and the input is guarantee
         "ruleName": "os_system_injection",
         "substrings": ["os.system", "from os import system"],
         "reminder": "⚠️ Security Warning: This code appears to use os.system. This should only be used with static arguments and never with arguments that could be user-controlled.",
+    },
+    {
+        "ruleName": "subprocess_shell_injection",
+        "substrings": ["subprocess.call(", "subprocess.Popen(", "subprocess.run("],
+        "reminder": "⚠️ Security Warning: When using subprocess with shell=True, user-controlled input can lead to command injection. Prefer passing arguments as a list (shell=False) and never interpolate untrusted input into shell commands.",
+    },
+    {
+        "ruleName": "hardcoded_secret",
+        "substrings": ["password =", "api_key =", "secret_key =", "API_KEY =", "SECRET_KEY =", "PRIVATE_KEY ="],
+        "reminder": "⚠️ Security Warning: This code appears to contain a hardcoded secret or credential. Never commit secrets to source control. Use environment variables or a secrets manager instead.",
+    },
+    {
+        "ruleName": "sql_injection",
+        "substrings": ["f\"SELECT", "f\"INSERT", "f\"UPDATE", "f\"DELETE", "f'SELECT", "f'INSERT", "f'UPDATE", "f'DELETE", "\"SELECT \" +", "\"INSERT \" +", "\"UPDATE \" +", "\"DELETE \" +"],
+        "reminder": "⚠️ Security Warning: This code appears to build SQL queries using string interpolation or concatenation. This is vulnerable to SQL injection. Use parameterized queries or an ORM instead.",
+    },
+    {
+        "ruleName": "insecure_yaml_load",
+        "substrings": ["yaml.load(", "yaml.unsafe_load("],
+        "reminder": "⚠️ Security Warning: yaml.load() without a safe Loader can execute arbitrary Python code. Use yaml.safe_load() instead.",
+    },
+    {
+        "ruleName": "insecure_deserialization_marshal",
+        "substrings": ["marshal.loads(", "shelve.open("],
+        "reminder": "⚠️ Security Warning: marshal and shelve can execute arbitrary code when deserializing untrusted data. Use JSON or other safe serialization formats for untrusted input.",
+    },
+    {
+        "ruleName": "weak_crypto_hash",
+        "substrings": ["hashlib.md5(", "hashlib.sha1(", "MD5(", "SHA1("],
+        "reminder": "⚠️ Security Warning: MD5 and SHA1 are cryptographically broken and should not be used for security purposes (e.g., password hashing, digital signatures). Use SHA-256+ or bcrypt/argon2 for passwords.",
+    },
+    {
+        "ruleName": "insecure_random",
+        "substrings": ["Math.random()", "random.random()", "random.randint("],
+        "reminder": "⚠️ Security Warning: Math.random() and Python's random module are not cryptographically secure. For security-sensitive operations (tokens, keys, nonces), use crypto.getRandomValues() (JS) or secrets module (Python).",
     },
 ]
 
